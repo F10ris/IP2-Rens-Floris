@@ -198,7 +198,7 @@ E_kin_y=[]
 tijd=[]
 for i in range(num_steps):
     tijd.append(i*DT)
-
+    take_time_step(particles)
     E_x=0
     E_y=0
 
@@ -219,7 +219,7 @@ plt.ylabel('Kinetische energie')
 plt.title('Kinetische energie als functie van tijd')
 plt.legend()
 plt.show()
-    
+
 ```
 
 <!-- #region tags=[] -->
@@ -418,7 +418,7 @@ par,cov = curve_fit(maxwell2d, bin_centers, norm_counts)
 a_fit=par[0]
 
 #parameters
-#We gebruiken eenheden zonder eenheid, waarbij k_B = 1.
+#We gebruiken grootheden zonder eenheid, waarbij k_B = 1.
 #De massa van ieder deeltje is m = 1.0.
 #De berekende Temperatuur heeft dus ook geen eenheid
 k_B= 1
@@ -430,12 +430,12 @@ T = m/(2 * k_B * a_fit)
 #Curve_fit plotten
 v_fit = np.linspace(0, 3*V_0, 300)
 
-plt.bar(bin_centers, norm_counts, label='Histogram')
+plt.bar(bin_centers, norm_counts, width=bins[1]-bins[0], label='Histogram')
 
 plt.plot(v_fit, maxwell2d(v_fit, a_fit),'r-', label='Maxwell-Boltzmann fit')
 
 plt.xlabel('Speed')
-plt.ylabel('Probability')
+plt.ylabel('Probability density')
 plt.legend()
 plt.show()
 
@@ -447,7 +447,9 @@ print("De temperatuur T =", T)
 :label: ex-boltzmann-4
 Controleer of de temperatuur van de verdeling klopt met je verwachting en overeenkomt met de constanten die je bovenaan hebt gekozen. Daarna kun je de opdracht pushen naar GitHub en een merge doen. Ga je voor excellent? Doe dan eerst onderstaande opdracht.
 ```
-
+```{solution} ex-boltzmann-4
+Alle deeltjes starten met snelheid $V_0=1$ en massa $m=1$, dus met een kinetische energie van $0.5$. De botsingen zijn elastisch, dus het gemiddelde blijft $0.5$. In $2D$ geldt $E_{kin} = k_B T$, dus met $k_B = 1$ verwachten we $T=0.5$. De fit zit in de buurt van deze waarde en komt goed overeen. De afwijking komt door de beperkte hoeveelheid deeltjes en meetmomenten.
+```
 
 ```{exercise} 🌶 Uitbreiding
 :label: ex-boltzmann-5

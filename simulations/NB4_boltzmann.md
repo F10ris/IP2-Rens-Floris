@@ -165,7 +165,13 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):
+        vx=0
+        vy=V_0
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
+        
+    
 ```
 
 
@@ -175,12 +181,45 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```
 
 ```python tags=["NB4_numsteps"]
-# Jouw antwoord
+#Eerst het aantal tijdstappen bepalen
+def calculate_num_steps():
+    t_max = 2* BOX_SIZE_0 / V_0
+    num_steps = int(t_max/DT)
+    return num_steps
 
-#def calculate_num_steps():
-#    return ...
+#Nu de particles aanmaken
+particles = []
+create_uniform_particles(particles)
 
-### YOUR CODE HERE ###
+num_steps = calculate_num_steps()
+
+E_kin_x=[]
+E_kin_y=[]
+tijd=[]
+for i in range(num_steps):
+    tijd.append(i*DT)
+    take_time_step(particles)
+    E_x=0
+    E_y=0
+
+    for p in particles:
+        E_x +=0.5 * p.m * p.v[0]**2
+        E_y += 0.5 * p.m * p.v[1]**2
+
+    E_kin_x.append(E_x)
+    E_kin_y.append(E_y)
+
+import matplotlib.pyplot as plt
+
+plt.plot(tijd, E_kin_x, label='Kinetische energie x-richting')
+plt.plot(tijd, E_kin_y, label='Kinetische energie y-richting')
+
+plt.xlabel('Tijd')
+plt.ylabel('Kinetische energie')
+plt.title('Kinetische energie als functie van tijd')
+plt.legend()
+plt.show()
+
 ```
 
 <!-- #region tags=[] -->
@@ -370,14 +409,47 @@ for i in range(5000):
 norm_counts = tot_counts / 20
 
 def maxwell2d(v,a):
-### YOUR CODE HERE ###
+    return 2*a*v*np.exp(-a*v**2)
+
+#Middelpunten van bins
+bin_centers = (bins[:-1] + bins[1:]) / 2
+
+par,cov = curve_fit(maxwell2d, bin_centers, norm_counts)
+a_fit=par[0]
+
+#parameters
+#We gebruiken grootheden zonder eenheid, waarbij k_B = 1.
+#De massa van ieder deeltje is m = 1.0.
+#De berekende Temperatuur heeft dus ook geen eenheid
+k_B= 1
+m=1.0
+
+#Formule voor temperatuur
+T = m/(2 * k_B * a_fit)
+
+#Curve_fit plotten
+v_fit = np.linspace(0, 3*V_0, 300)
+
+plt.bar(bin_centers, norm_counts, width=bins[1]-bins[0], label='Histogram')
+
+plt.plot(v_fit, maxwell2d(v_fit, a_fit),'r-', label='Maxwell-Boltzmann fit')
+
+plt.xlabel('Speed')
+plt.ylabel('Probability density')
+plt.legend()
+plt.show()
+
+print("De gevonden parameter a =", a_fit)
+print("De temperatuur T =", T)
 ```
 
 ```{exercise}
 :label: ex-boltzmann-4
 Controleer of de temperatuur van de verdeling klopt met je verwachting en overeenkomt met de constanten die je bovenaan hebt gekozen. Daarna kun je de opdracht pushen naar GitHub en een merge doen. Ga je voor excellent? Doe dan eerst onderstaande opdracht.
 ```
-
+```{solution} ex-boltzmann-4
+Alle deeltjes starten met snelheid $V_0=1$ en massa $m=1$, dus met een kinetische energie van $0.5$. De botsingen zijn elastisch, dus het gemiddelde blijft $0.5$. In $2D$ geldt $E_{kin} = k_B T$, dus met $k_B = 1$ verwachten we $T=0.5$. De fit zit in de buurt van deze waarde en komt goed overeen. De afwijking komt door de beperkte hoeveelheid deeltjes en meetmomenten.
+```
 
 ```{exercise} 🌶 Uitbreiding
 :label: ex-boltzmann-5
@@ -390,5 +462,100 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 ```
 
 ```python tags=["NB4_excellent"]
+def create_uniform_particles(particles):
+    particles.clear()
+
+    for i in range(N):
+        vx = 0
+        vy = V_0
+
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS,
+                                BOX_SIZE_0/2 - RADIUS, 2)
+#Dit stukje hieronder toegevoegd om massa te veranderen
+        if i < N/2:
+            m = 1.0
+        else:
+            m = 4.0
+
+        particles.append(ParticleClass(m=m, v=[vx, vy], r=pos, R=RADIUS))
+
+particles = []
+
+# Deeltjes aanmaken
+create_uniform_particles(particles)
+
+# Simulatie uitvoeren
+for i in range(5000):
+    take_time_step(particles)
+
+# Snelheden opsplitsen per massa
+speeds_light = []
+speeds_heavy = []
+
+for p in particles:
+    speed = np.linalg.norm(p.v)
+
+    if p.m == 1.0:
+        speeds_light.append(speed)
+    elif p.m == 4.0:
+        speeds_heavy.append(speed)
+
+# Histogrammen plotten
+plt.figure()
+plt.hist(speeds_light, bins=20,color='blue', label='Massa = 1')
+plt.hist(speeds_heavy, bins=20,color='red', label='Massa = 4')
+plt.xlabel('Snelheid')
+plt.ylabel('Kans')
+plt.title('Snelheidsverdeling voor verschillende massa’s')
+plt.legend()
+plt.show()
+
+```
+
+```python
+#Onze eigen uitbreiding: 
+#We laten de simulatie 5000 tijdstappen lopen, maar bereken elke 100 stappen de gemiddelde snelheid van de lichte en zware deeltjes.
+#Deze snelheden plotten we vervolgens weer
+particles = []
+create_uniform_particles(particles)
+
+tijd = []
+avg_speeds_light = []
+avg_speeds_heavy = []
+
+for i in range(5000):
+    take_time_step(particles)
+
+    if i % 100 == 0:
+
+        speeds_light = []
+        speeds_heavy = []
+
+        for p in particles:
+            speed = np.linalg.norm(p.v)
+
+            if p.m == 1.0:
+                speeds_light.append(speed)
+            else:
+                speeds_heavy.append(speed)
+
+        #Hieronder wordt steeds de gemiddelde snelheid berekend
+        avg_speeds_light.append(np.mean(speeds_light))
+        avg_speeds_heavy.append(np.mean(speeds_heavy))
+        #Tijd moet ook toenemen
+        tijd.append(i*DT)
+        
+# De gemiddelde snelheid plotten met de tijd)
+plt.figure()
+plt.plot(tijd, avg_speeds_light, label='Massa = 1')
+plt.plot(tijd, avg_speeds_heavy, label='Massa = 4')
+plt.xlabel('Tijd')
+plt.ylabel('Gemiddelde snelheid')
+plt.title('Gemiddelde snelheid van lichte en zware deeltjes')
+plt.legend()
+plt.show()
+```
+
+```python
 
 ```

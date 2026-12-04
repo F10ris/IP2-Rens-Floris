@@ -193,7 +193,7 @@ import matplotlib.pyplot as plt
 
 plt.figure()
 for particle in particle_array:
-    plt.plot(particle.r[0],particle.r[1],'k.')
+    plt.plot(particle.r[0],particle.r[1],'ko')
 plt.show()
 
 ```
@@ -283,6 +283,24 @@ lengte2 = eind2-start2
 factor = lengte/lengte2
 
 print("de nieuwe manier is", factor, "keer sneller")
+```
+
+```python
+#De alternatieve manier
+import time
+import numpy as np
+
+start = time.time()
+
+array = np.append(array,np.random.rand(int(1e5)))
+
+eind = time.time()
+lengte = eind - start
+
+print("Dit kostte ", lengte, "seconde!")
+
+#De runtime is nu ongeveer 1000x zo kort
+print("De runtime is nu ongeveer 1000x zo kort")
 ```
 
 Idealiter draaien we de bovenstaande code een aantal keer zodat we een goede schatting hebben van de rekentijd.
@@ -471,6 +489,46 @@ def update(frame):
     return dot,         
 ```
 
+```python
+# De volledige code om te checken of het klopt
+dt = 0.1
+num_steps = 500
+
+particle = ParticleClass(m=1.0, v=[5.0, 0], r=[0.0, 0.0], R=1.0)
+
+fig, ax = plt.subplots()
+ax.set_xlim(-10, 10)
+ax.set_ylim(-10, 10)
+ax.set_aspect('equal')
+ax.set_title("Particle Animation")
+ax.set_xlabel("x")
+ax.set_ylabel("y")
+
+dot, = ax.plot([], [], 'ro', markersize=10)
+
+def init():
+    dot.set_data([], [])
+    return dot,
+
+def update(frame):
+    particle.update_position()
+
+    if particle.r[0] > 10:
+        particle.r[0] = -10
+    elif particle.r[0] < -10:
+        particle.r[0] = 10
+
+    dot.set_data([particle.r[0]], [particle.r[1]])
+    return dot,
+
+ani = FuncAnimation(fig, update, frames=range(num_steps),
+                    init_func=init, blit=True, interval=50)
+
+from IPython.display import HTML
+plt.close(fig)
+HTML(ani.to_jshtml())
+```
+
 ```{exercise} Harde wanden
 :label: ex-deeltjesmodel-3
 Een tweede optie is dat we een doos hebben met harde wanden. Op het moment dat het deeltje de wand raakt, wordt deze gereflecteerd. Schrijf hieronder de code zodat het deeltje in zijn doos blijft, waarbij de doos harde wanden heeft.
@@ -486,6 +544,15 @@ def update(frame):
         particle.v[0] = -particle.v[0]
     dot.set_data([particle.r[0]], [particle.r[1]])
     return dot,
+
+# Create animation
+ani = FuncAnimation(fig, update, frames=range(200), init_func=init, blit=True, interval=50)
+
+# For Jupyter notebook:
+from IPython.display import HTML
+plt.close(fig)
+HTML(ani.to_jshtml())
+
 ```
 
 ```{exercise}
@@ -533,6 +600,7 @@ ani = FuncAnimation(fig, update, frames=range(200), init_func=init, blit=True, i
 
 # For Jupyter notebook:
 from IPython.display import HTML
+plt.close(fig)
 HTML(ani.to_jshtml())
 ```
 
@@ -607,7 +675,9 @@ def init():
 
 # Update function for each frame
 def update(frame):
-    particle.update_velocity(a)
+    #particle.update_velocity(a)
+    particle.v[0]+= a[0] * dt
+    particle.v[1]+= a[1] * dt
     particle.update_position()
     
     dot.set_data([particle.r[0]], [particle.r[1]])
@@ -622,6 +692,7 @@ ani = FuncAnimation(fig, update, frames=range(200), init_func=init, blit=True, i
 
 # For Jupyter notebook:
 from IPython.display import HTML
+plt.close(fig)
 HTML(ani.to_jshtml())
 
 ```
@@ -705,6 +776,7 @@ ani = FuncAnimation(fig, update, frames=range(200), init_func=init, blit=True, i
 
 # For Jupyter notebook:
 from IPython.display import HTML
+plt.close(fig)
 HTML(ani.to_jshtml())
 ```
 
@@ -789,6 +861,7 @@ ani = FuncAnimation(fig, update, frames=range(200), init_func=init, blit=True, i
 
 # For Jupyter notebook:
 from IPython.display import HTML
+plt.close(fig)
 HTML(ani.to_jshtml())
 ```
 
@@ -902,6 +975,7 @@ ani = FuncAnimation(fig, update, frames=range(num_steps), init_func=init, blit=T
 
 # Voor Jupyter notebook:
 from IPython.display import HTML
+plt.close(fig)
 HTML(ani.to_jshtml())
 ```
 
@@ -1059,6 +1133,7 @@ ani = FuncAnimation(fig, update, frames=range(num_steps), init_func=init, blit=T
 
 # For Jupyter notebook:
 from IPython.display import HTML
+plt.close(fig)
 HTML(ani.to_jshtml())
 ```
 
